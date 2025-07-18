@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import '../models/transaction_history.dart';
 import '../screens/student_recharge_page.dart';
+import '../config/api_config.dart';
 import 'user_service.dart';
 
 class TransactionService {
@@ -17,7 +18,12 @@ class TransactionService {
         return [];
       }
       
-      final dio = Dio(BaseOptions(baseUrl: 'http://10.0.2.2:5000/api'));
+      final dio = Dio(BaseOptions(
+        baseUrl: ApiConfig.getBaseUrl(),
+        headers: ApiConfig.defaultHeaders,
+        connectTimeout: ApiConfig.defaultTimeout,
+        receiveTimeout: ApiConfig.defaultTimeout,
+      ));
       dio.options.headers['Authorization'] = 'Bearer $token';
       
       debugPrint('📡 Appel API: GET /students/history');
@@ -79,7 +85,12 @@ class TransactionService {
   static Future<bool> recharge(double amount, dynamic method) async {
     try {
       final token = await UserService.getAccessToken();
-      final dio = Dio(BaseOptions(baseUrl: 'http://10.0.2.2:5000/api'));
+      final dio = Dio(BaseOptions(
+        baseUrl: ApiConfig.getBaseUrl(),
+        headers: ApiConfig.defaultHeaders,
+        connectTimeout: ApiConfig.defaultTimeout,
+        receiveTimeout: ApiConfig.defaultTimeout,
+      ));
       dio.options.headers['Authorization'] = 'Bearer $token';
       final response = await dio.post(
         '/students/recharge',
@@ -97,7 +108,12 @@ class TransactionService {
   static Future<String?> buyTickets(int quantity) async {
     try {
       final token = await UserService.getAccessToken();
-      final dio = Dio(BaseOptions(baseUrl: 'http://10.0.2.2:5000/api'));
+      final dio = Dio(BaseOptions(
+        baseUrl: ApiConfig.getBaseUrl(),
+        headers: ApiConfig.defaultHeaders,
+        connectTimeout: ApiConfig.defaultTimeout,
+        receiveTimeout: ApiConfig.defaultTimeout,
+      ));
       dio.options.headers['Authorization'] = 'Bearer $token';
       final response = await dio.post(
         '/students/buy-ticket',

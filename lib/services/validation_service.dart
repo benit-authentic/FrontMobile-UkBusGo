@@ -1,10 +1,16 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../models/validation.dart';
+import '../config/api_config.dart';
 
 class ValidationService {
   static final Dio _dio = Dio(
-    BaseOptions(baseUrl: 'http://10.0.2.2:5000/api'),
+    BaseOptions(
+      baseUrl: ApiConfig.getBaseUrl(),
+      headers: ApiConfig.defaultHeaders,
+      connectTimeout: ApiConfig.defaultTimeout,
+      receiveTimeout: ApiConfig.defaultTimeout,
+    ),
   );
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
 

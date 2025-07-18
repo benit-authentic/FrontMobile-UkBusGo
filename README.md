@@ -2,9 +2,12 @@
 
 ![Flutter](https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-0175C2?style=for-the-badge&logo=dart&logoColor=white)
+![Railway](https://img.shields.io/badge/Railway-0B0D0E?style=for-the-badge&logo=railway&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)
 
 Application mobile de transport universitaire digitalisé pour l'Université de Kara, développée avec Flutter. Cette application permet aux étudiants d'acheter et gérer leurs tickets de bus, et aux chauffeurs de valider les tickets via scan QR.
+
+**🚀 Backend déployé sur Railway :** [`web-production-554b.up.railway.app`](https://web-production-554b.up.railway.app/api/docs)
 
 ## 📱 Fonctionnalités
 
@@ -29,7 +32,9 @@ Application mobile de transport universitaire digitalisé pour l'Université de 
 - ✅ **Authentification JWT sécurisée**
 - ✅ **Gestion d'état avec Riverpod**
 - ✅ **Interface responsive**
-- ✅ **Gestion hors ligne**
+- ✅ **Configuration centralisée API**
+- ✅ **Connexion temps réel Railway**
+- ✅ **APK prêt pour distribution**
 
 ## 🛠️ Stack Technique
 
@@ -37,20 +42,26 @@ Application mobile de transport universitaire digitalisé pour l'Université de 
 - **Langage** : Dart
 - **Gestion d'état** : Riverpod 2.0
 - **Navigation** : GoRouter
-- **HTTP Client** : Dio
+- **HTTP Client** : Dio avec configuration centralisée
 - **Stockage sécurisé** : flutter_secure_storage
 - **QR Code** : qr_flutter, mobile_scanner
+- **Backend** : Node.js/TypeScript sur Railway
+- **API** : REST avec JWT Authentication
 - **Architecture** : Clean Architecture avec providers
 
 ## 📁 Structure du Projet
 
 ```
 lib/
-├── config/           # Configuration (thèmes, API)
-├── models/           # Modèles de données
-├── providers/        # Providers Riverpod
+├── config/           # Configuration (thèmes, API Railway)
+│   └── api_config.dart  # Configuration centralisée API
+├── models/           # Modèles de données (User, Transaction, etc.)
+├── providers/        # Providers Riverpod pour gestion d'état
 ├── screens/          # Écrans de l'application
-├── services/         # Services (API, authentification)
+│   ├── student/      # Interface étudiants
+│   ├── driver/       # Interface chauffeurs
+│   └── auth/         # Authentification
+├── services/         # Services API (UserService, TransactionService)
 ├── utils/            # Utilitaires et helpers
 ├── widgets/          # Widgets réutilisables
 └── main.dart         # Point d'entrée
@@ -59,17 +70,17 @@ lib/
 ## 🚀 Installation et Configuration
 
 ### Prérequis
-- Flutter SDK 3.0+
+- Flutter SDK 3.16.0+
 - Dart SDK 3.0+
-- Android Studio ou VS Code
+- Android Studio ou VS Code avec extensions Flutter
 - Émulateur Android/iOS ou device physique
 
 ### Installation
 
 1. **Cloner le repository**
 ```bash
-git clone https://github.com/[votre-username]/frontbus.git
-cd frontbus
+git clone https://github.com/benitomalo/UK.git
+cd UK/frontbus
 ```
 
 2. **Installer les dépendances**
@@ -77,8 +88,16 @@ cd frontbus
 flutter pub get
 ```
 
-3. **Configuration de l'API**
-Modifier l'URL de l'API dans `lib/services/user_service.dart` :
+3. **Configuration API Railway (Production)**
+L'application est configurée par défaut pour se connecter au backend Railway via `lib/config/api_config.dart` :
+```dart
+class ApiConfig {
+  static const String baseUrl = 'https://web-production-554b.up.railway.app/api';
+}
+```
+
+4. **Configuration pour développement local (optionnel)**
+Pour utiliser un backend local, modifier `lib/config/api_config.dart` :
 ```dart
 // Pour émulateur Android
 static const String baseUrl = 'http://10.0.2.2:5000/api';
@@ -87,23 +106,34 @@ static const String baseUrl = 'http://10.0.2.2:5000/api';
 static const String baseUrl = 'http://192.168.1.100:5000/api';
 ```
 
-4. **Lancer l'application**
+5. **Lancer l'application**
 ```bash
 flutter run
 ```
 
+6. **Build APK de production**
+```bash
+flutter build apk --release
+```
+L'APK sera générée dans `build/app/outputs/flutter-apk/app-release.apk`
+
 ## 🔧 Configuration Backend
 
-Cette application nécessite le backend Node.js/TypeScript compagnon. Assurez-vous que le serveur backend est démarré sur le port 5000.
+Cette application consomme l'API REST déployée sur Railway. 
 
-**Endpoints requis :**
+**🚀 Backend Production** : [https://web-production-554b.up.railway.app](https://web-production-554b.up.railway.app)
+
+**Endpoints disponibles :**
 - `POST /api/students/login` - Connexion étudiant
-- `POST /api/drivers/login` - Connexion chauffeur
+- `POST /api/drivers/login` - Connexion chauffeur  
 - `GET /api/students/me` - Profil étudiant
 - `GET /api/drivers/me` - Profil chauffeur
 - `POST /api/students/buy-ticket` - Achat de tickets
 - `POST /api/students/recharge` - Recharge de compte
+- `POST /api/validations` - Validation QR codes
 - `GET /api/health` - Health check
+
+**Configuration centralisée** : Tous les services utilisent `lib/config/api_config.dart` pour une gestion centralisée des endpoints.
 
 ## 📱 Écrans Principaux
 
@@ -127,6 +157,8 @@ Cette application nécessite le backend Node.js/TypeScript compagnon. Assurez-vo
 - **Validation côté client** et serveur
 - **Refresh automatique** des tokens expirés
 - **Protection des routes** sensibles
+- **Configuration API centralisée** pour éviter les endpoints hardcodés
+- **Communication HTTPS** avec le backend Railway
 
 ## 🎨 Thèmes et UI
 
@@ -151,10 +183,12 @@ flutter test --coverage
 
 ## 📦 Build et Déploiement
 
-### Android APK
+### Android APK (Production avec Railway)
 ```bash
+# S'assurer que ApiConfig pointe vers Railway (par défaut)
 flutter build apk --release
 ```
+L'APK sera disponible dans `build/app/outputs/flutter-apk/app-release.apk`
 
 ### Android App Bundle
 ```bash
@@ -165,6 +199,11 @@ flutter build appbundle --release
 ```bash
 flutter build ios --release
 ```
+
+### Configuration d'environnement
+- **Production** : Backend Railway configuré par défaut
+- **Développement** : Modifier `lib/config/api_config.dart` pour backend local
+- **Test** : Utiliser l'endpoint `/api/health` pour vérifier la connectivité
 
 ## 🤝 Contribution
 

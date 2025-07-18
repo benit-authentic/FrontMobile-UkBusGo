@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../models/user.dart';
 import '../providers/user_session_provider.dart';
+import '../config/api_config.dart';
 
 class UserService {
   
@@ -12,7 +13,12 @@ class UserService {
     return await _storage.read(key: 'accessToken');
   }
   static final Dio _dio = Dio(
-    BaseOptions(baseUrl: 'http://10.0.2.2:5000/api'),
+    BaseOptions(
+      baseUrl: ApiConfig.getBaseUrl(),
+      headers: ApiConfig.defaultHeaders,
+      connectTimeout: ApiConfig.defaultTimeout,
+      receiveTimeout: ApiConfig.defaultTimeout,
+    ),
   );
   static final FlutterSecureStorage _storage = const FlutterSecureStorage();
 
