@@ -10,7 +10,9 @@ import 'driver_scan_page.dart';
 import 'driver_history_page.dart';
 
 class DriverMainPage extends ConsumerStatefulWidget {
-  const DriverMainPage({super.key});
+  final int initialIndex;
+  
+  const DriverMainPage({super.key, this.initialIndex = 0});
 
   @override
   ConsumerState<DriverMainPage> createState() => _DriverMainPageState();
@@ -18,8 +20,14 @@ class DriverMainPage extends ConsumerStatefulWidget {
 
 class _DriverMainPageState extends ConsumerState<DriverMainPage> {
 
-  int _currentIndex = 0;
+  late int _currentIndex;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = widget.initialIndex;
+  }
 
   static const List<Widget> _pages = [
     DriverDashboardTab(),

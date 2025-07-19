@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/user.dart';
 import '../services/user_service.dart';
+import '../utils/validators.dart';
+import '../utils/error_utils.dart';
+import '../widgets/custom_snackbar.dart';
+import '../widgets/togo_phone_field.dart';
 import 'main_student_screen.dart';
 import 'driver_main_page.dart';
 
@@ -26,6 +30,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   bool _isLoading = false;
   bool _obscurePassword = true;
   String? _errorMessage;
+  String? _completePhoneNumber; // Stocker le numéro complet
 
   @override
   void initState() {
@@ -71,52 +76,78 @@ class _AuthPageState extends ConsumerState<AuthPage> {
 
   Future<void> _handleAuth() async {
     if (!_formKey.currentState!.validate()) return;
+    
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
+    
     try {
       User? user;
       if (_isLogin) {
+        // Connexion - utiliser le numéro complet
         user = await UserService.login(
-          _phoneController.text.trim(),
+          _completePhoneNumber ?? _phoneController.completePhoneNumber,
           _passwordController.text,
           widget.userType,
           ref,
         );
         if (user == null) {
           setState(() {
-            _errorMessage = 'Numéro de téléphone ou mot de passe incorrect';
+            _errorMessage = 'Numéro de téléphone ou mot de passe incorrect. Vérifiez vos identifiants.';
           });
           return;
         }
       } else {
+        // Inscription - utiliser le numéro complet
         final result = await UserService.register(
-          phone: _phoneController.text.trim(),
+          phone: _completePhoneNumber ?? _phoneController.completePhoneNumber,
           password: _passwordController.text,
           firstName: _firstNameController.text.trim(),
           lastName: _lastNameController.text.trim(),
           userType: widget.userType,
         );
+        
         if (result is User) {
-          user = result;
+          // Inscription réussie, rediriger vers la page de connexion
+          setState(() {
+            _errorMessage = null;
+          });
+          
+          // Afficher un message de succès et basculer vers le mode connexion
+          if (mounted) {
+            CustomSnackBar.showSuccess(
+              context: context,
+              message: 'Compte créé avec succès ! Vous pouvez maintenant vous connecter.',
+            );
+            
+            // Basculer vers le mode connexion après un petit délai
+            await Future.delayed(Duration(milliseconds: 500));
+            setState(() {
+              _isLogin = true;
+              _firstNameController.clear();
+              _lastNameController.clear();
+            });
+          }
+          return;
         } else if (result is String) {
           setState(() {
-            _errorMessage = result;
+            _errorMessage = ErrorUtils.parseBackendError(result);
           });
           return;
         } else {
           setState(() {
-            _errorMessage = 'Erreur inconnue lors de l\'inscription';
+            _errorMessage = 'Erreur lors de l\'inscription. Veuillez réessayer.';
           });
           return;
         }
       }
+      
       // Vérification que l'utilisateur existe bien côté backend
-final userCheck = await UserService.getCurrentUser(ref);
+      final userCheck = await UserService.getCurrentUser(ref);
       if (userCheck == null) {
         setState(() {
-          _errorMessage = "Impossible de récupérer votre profil. Veuillez réessayer ou contacter l'administrateur.";
+          _errorMessage = "Impossible de récupérer votre profil. Veuillez réessayer.";
         });
         return;
       }
@@ -127,11 +158,11 @@ final userCheck = await UserService.getCurrentUser(ref);
       _navigateToMainScreen(userCheck);
     } on Exception catch (e) {
       setState(() {
-        _errorMessage = e.toString().replaceFirst('Exception: ', '');
+        _errorMessage = ErrorUtils.parseBackendError(e.toString());
       });
     } catch (e) {
       setState(() {
-        _errorMessage = 'Une erreur est survenue. Veuillez réessayer.';
+        _errorMessage = ErrorUtils.parseBackendError(e);
       });
     } finally {
       setState(() {
@@ -169,7 +200,7 @@ final userCheck = await UserService.getCurrentUser(ref);
       ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.fromLTRB(24.0, 16.0, 24.0, 24.0), // Moins de padding en haut
           child: Form(
             key: _formKey,
             child: Column(
@@ -222,13 +253,17 @@ final userCheck = await UserService.getCurrentUser(ref);
                   ),
                 Expanded(
                   child: SingleChildScrollView(
+                    padding: const EdgeInsets.only(bottom: 20), // Padding en bas
                     child: Column(
                       children: [
+                        const SizedBox(height: 16), // Espace en haut pour éviter que les champs soient cachés
                         if (!_isLogin && widget.userType == 'student') ...[
                           TextFormField(
                             controller: _firstNameController,
+                            inputFormatters: [NameInputFormatter()],
                             decoration: InputDecoration(
                               labelText: 'Prénom',
+                              hintText: 'Ex: Jean-Paul',
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
@@ -239,18 +274,15 @@ final userCheck = await UserService.getCurrentUser(ref);
                                 ),
                               ),
                             ),
-                            validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return 'Veuillez entrer votre prénom';
-                              }
-                              return null;
-                            },
+                            validator: (value) => Validators.validateName(value, 'prénom'),
                           ),
                           const SizedBox(height: 16),
                           TextFormField(
                             controller: _lastNameController,
+                            inputFormatters: [NameInputFormatter()],
                             decoration: InputDecoration(
                               labelText: 'Nom',
+                              hintText: 'Ex: Dupont',
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
@@ -261,44 +293,25 @@ final userCheck = await UserService.getCurrentUser(ref);
                                 ),
                               ),
                             ),
-                            validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return 'Veuillez entrer votre nom';
-                              }
-                              return null;
-                            },
+                            validator: (value) => Validators.validateName(value, 'nom'),
                           ),
                           const SizedBox(height: 16),
                         ],
-                        TextFormField(
+                        TogoPhoneField(
                           controller: _phoneController,
-                          keyboardType: TextInputType.phone,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                          ],
-                          decoration: InputDecoration(
-                            labelText: 'Numéro de téléphone',
-                            prefixIcon: Icon(
-                              Icons.phone,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                            ),
-                          ),
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
+                          onChanged: (completeNumber) {
+                            _completePhoneNumber = completeNumber;
+                          },
+                          validator: (completeNumber) {
+                            if (completeNumber == null || completeNumber.isEmpty) {
                               return 'Veuillez entrer votre numéro de téléphone';
                             }
-                            if (value.length < 8) {
-                              return 'Numéro de téléphone invalide';
+                            
+                            // Validation supplémentaire si nécessaire
+                            if (!completeNumber.startsWith('+228')) {
+                              return 'Numéro invalide';
                             }
+                            
                             return null;
                           },
                         ),
@@ -308,6 +321,7 @@ final userCheck = await UserService.getCurrentUser(ref);
                           obscureText: _obscurePassword,
                           decoration: InputDecoration(
                             labelText: 'Mot de passe',
+                            hintText: _isLogin ? null : 'Minimum 6 caractères',
                             suffixIcon: IconButton(
                               icon: Icon(
                                 _obscurePassword ? Icons.visibility : Icons.visibility_off,
@@ -329,15 +343,7 @@ final userCheck = await UserService.getCurrentUser(ref);
                               ),
                             ),
                           ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Veuillez entrer un mot de passe';
-                            }
-                            if (value.length < 6) {
-                              return 'Le mot de passe doit contenir au moins 6 caractères';
-                            }
-                            return null;
-                          },
+                          validator: (value) => Validators.validatePassword(value, isLogin: _isLogin),
                         ),
                         const SizedBox(height: 32),
                         SizedBox(
@@ -371,7 +377,7 @@ final userCheck = await UserService.getCurrentUser(ref);
                                   ),
                           ),
                         ),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 32), // Plus d'espace après le bouton
                         // Bouton de test de connectivité (mode debug)
                         if (widget.userType == 'student') // Afficher seulement pour les étudiants en debug
                           TextButton.icon(

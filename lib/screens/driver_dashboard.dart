@@ -4,7 +4,7 @@ import 'package:intl/intl.dart';
 import '../providers/driver_providers.dart';
 import '../providers/user_session_provider.dart';
 import '../services/validation_service.dart';
-import 'driver_scan_page.dart';
+import 'driver_main_page.dart';
 import 'welcome_page.dart';
 
 class DriverDashboard extends ConsumerStatefulWidget {
@@ -121,12 +121,12 @@ class _DriverDashboardState extends ConsumerState<DriverDashboard> {
                     height: 80,
                     child: ElevatedButton(
                       onPressed: () {
-                        Navigator.push(
+                        Navigator.pushReplacement(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => const DriverScanPage(),
+                            builder: (context) => const DriverMainPage(initialIndex: 1),
                           ),
-                        ).then((_) => _refreshData());
+                        );
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Theme.of(context).colorScheme.primary,

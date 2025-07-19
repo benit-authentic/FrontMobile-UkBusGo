@@ -3,6 +3,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../models/user.dart';
 import '../providers/user_session_provider.dart';
 import '../config/api_config.dart';
+import '../utils/error_utils.dart';
+import '../utils/api_error_interceptor.dart';
 
 class UserService {
   
@@ -51,6 +53,9 @@ class UserService {
         },
       ),
     );
+    
+    // Ajouter l'intercepteur de gestion d'erreurs
+    _dio.interceptors.add(ApiErrorInterceptor());
   }
 
   static Future<User?> login(String phone, String password, String userType, dynamic ref) async {
@@ -96,7 +101,7 @@ class UserService {
           name: fullName,
           type: UserType.student,
         );
-        UserChangeService.notifyUserChange(ref); // Notifier le changement d'utilisateur
+        UserChangeService.notifyUserChange(ref);
         return user;
       } else if (data['driver'] != null) {
         print('DEBUG: Données chauffeur trouvées: ${data['driver']}');
@@ -108,27 +113,35 @@ class UserService {
           name: fullName,
           type: UserType.driver,
         );
-        UserChangeService.notifyUserChange(ref); // Notifier le changement d'utilisateur
+        UserChangeService.notifyUserChange(ref);
         return user;
       } else {
         print('DEBUG: Aucune donnée student/driver trouvée dans la réponse');
         print('DEBUG: Clés disponibles dans data: ${data.keys.toList()}');
       }
       
-      UserChangeService.notifyUserChange(ref); // Notifier même si pas de données
+      UserChangeService.notifyUserChange(ref);
       return null;
     } on DioException catch (e) {
       print('DEBUG: DioException lors du login: ${e.response?.statusCode} - ${e.response?.data}');
+      
       if (e.response?.statusCode == 401) {
-        // Identifiants invalides
+        // Identifiants invalides - retourner null pour message spécifique
         return null;
       }
+      
+      if (e.response?.statusCode == 400) {
+        // Validation error
+        throw Exception(ErrorUtils.parseBackendError(e.response?.data['message']));
+      }
+      
       if (e.type == DioExceptionType.connectionTimeout || 
           e.type == DioExceptionType.receiveTimeout ||
           e.type == DioExceptionType.connectionError) {
         print('DEBUG: Problème de connectivité réseau');
         throw Exception('Problème de connexion réseau. Vérifiez votre connexion internet.');
       }
+      
       throw Exception('Erreur serveur. Veuillez réessayer plus tard.');
     } catch (e) {
       print('DEBUG: Erreur générale lors du login: $e');
@@ -136,7 +149,7 @@ class UserService {
     }
   }
 
-  static Future<User?> register({
+  static Future<dynamic> register({
     required String phone,
     required String password,
     required String firstName,
@@ -151,19 +164,49 @@ class UserService {
         'firstName': firstName,
         'lastName': lastName,
       });
-      final data = response.data['data'];
-      await _storage.write(key: 'userType', value: userType);
-      if (data['id'] != null) {
-        await _storage.write(key: 'userId', value: data['id']);
+      
+      // Vérifier la réponse
+      if (response.data['success'] == true) {
+        final data = response.data['data'];
+        await _storage.write(key: 'userType', value: userType);
+        if (data['id'] != null) {
+          await _storage.write(key: 'userId', value: data['id']);
+        }
+        // L'inscription renvoie l'utilisateur créé, mais pas de tokens
+        return User(
+          id: data['id'],
+          name: '${data['firstName']} ${data['lastName']}',
+          type: userType == 'student' ? UserType.student : UserType.driver,
+        );
+      } else {
+        // Backend retourne une erreur
+        final message = response.data['message'] ?? 'Erreur lors de l\'inscription';
+        return ErrorUtils.parseBackendError(message);
       }
-      // Les endpoints register ne renvoient pas de tokens, donc pas de stockage accessToken/refreshToken ici
-      return User(
-        id: data['id'],
-        name: '${data['firstName']} ${data['lastName']}',
-        type: userType == 'student' ? UserType.student : UserType.driver,
-      );
+    } on DioException catch (e) {
+      print('DEBUG: DioException lors de l\'inscription: ${e.response?.statusCode} - ${e.response?.data}');
+      
+      if (e.response?.statusCode == 400) {
+        // Erreur de validation ou données déjà existantes
+        final message = e.response?.data['message'] ?? 'Données invalides';
+        return ErrorUtils.parseBackendError(message);
+      }
+      
+      if (e.response?.statusCode == 409) {
+        // Conflit - utilisateur déjà existant
+        return 'Ce numéro de téléphone est déjà utilisé. Essayez de vous connecter.';
+      }
+      
+      if (e.type == DioExceptionType.connectionTimeout || 
+          e.type == DioExceptionType.receiveTimeout ||
+          e.type == DioExceptionType.connectionError) {
+        return 'Problème de connexion réseau. Vérifiez votre connexion internet.';
+      }
+      
+      return 'Erreur serveur. Veuillez réessayer plus tard.';
     } catch (e) {
-      return null;
+      print('DEBUG: Erreur générale lors de l\'inscription: $e');
+      return 'Une erreur inattendue s\'est produite.';
     }
   }
 

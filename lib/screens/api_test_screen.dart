@@ -3,7 +3,7 @@ import 'package:dio/dio.dart';
 import '../config/api_config.dart';
 
 class ApiTestScreen extends StatefulWidget {
-  const ApiTestScreen({Key? key}) : super(key: key);
+  const ApiTestScreen({super.key});
 
   @override
   State<ApiTestScreen> createState() => _ApiTestScreenState();
@@ -11,7 +11,7 @@ class ApiTestScreen extends StatefulWidget {
 
 class _ApiTestScreenState extends State<ApiTestScreen> {
   final Dio _dio = Dio();
-  List<Map<String, dynamic>> _testResults = [];
+  final List<Map<String, dynamic>> _testResults = [];
   bool _isLoading = false;
 
   @override
