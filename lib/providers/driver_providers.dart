@@ -7,6 +7,9 @@ import 'user_session_provider.dart';
 // Utilisation du provider unifié au lieu de driverProvider
 // final driverProvider est remplacé par currentUserProvider
 
+// Provider pour gérer l'index de navigation du DriverMainPage
+final driverNavigationIndexProvider = StateProvider<int>((ref) => 0);
+
 final todayValidationsProvider = FutureProvider.autoDispose<List<Validation>>((ref) async {
   final user = await ref.watch(currentUserProvider.future);
   if (user == null || user.type != UserType.driver) return [];

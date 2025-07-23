@@ -4,7 +4,6 @@ import 'package:intl/intl.dart';
 import '../providers/driver_providers.dart';
 import '../providers/user_session_provider.dart';
 import '../services/validation_service.dart';
-import 'driver_main_page.dart';
 import 'welcome_page.dart';
 
 class DriverDashboard extends ConsumerStatefulWidget {
@@ -121,12 +120,8 @@ class _DriverDashboardState extends ConsumerState<DriverDashboard> {
                     height: 80,
                     child: ElevatedButton(
                       onPressed: () {
-                        Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const DriverMainPage(initialIndex: 1),
-                          ),
-                        );
+                        // Utiliser le provider pour changer l'index sans navigation
+                        ref.read(driverNavigationIndexProvider.notifier).state = 1;
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Theme.of(context).colorScheme.primary,
