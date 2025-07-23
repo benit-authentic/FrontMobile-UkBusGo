@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/driver_providers.dart';
+import '../services/validation_service.dart';
 
 class DriverHistoryPage extends ConsumerStatefulWidget {
   const DriverHistoryPage({super.key});
@@ -10,13 +11,18 @@ class DriverHistoryPage extends ConsumerStatefulWidget {
 }
 
 class _DriverHistoryPageState extends ConsumerState<DriverHistoryPage> {
-  DateTime? _selectedDate;
+  late DateTime _selectedDate;
   final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
-    _selectedDate = DateTime.now();
+    // Initialiser avec la date du jour (sans heure pour éviter les problèmes de comparaison)
+    _selectedDate = DateTime(
+      DateTime.now().year,
+      DateTime.now().month,
+      DateTime.now().day,
+    );
   }
 
   @override
@@ -25,10 +31,11 @@ class _DriverHistoryPageState extends ConsumerState<DriverHistoryPage> {
     super.dispose();
   }
 
+
   Future<void> _selectDate() async {
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: _selectedDate ?? DateTime.now(),
+      initialDate: _selectedDate,
       firstDate: DateTime(2024),
       lastDate: DateTime.now(),
       builder: (context, child) {
@@ -44,21 +51,29 @@ class _DriverHistoryPageState extends ConsumerState<DriverHistoryPage> {
     );
     if (picked != null && picked != _selectedDate) {
       setState(() {
-        _selectedDate = picked;
+        // Normaliser la date sélectionnée (sans heure)
+        _selectedDate = DateTime(picked.year, picked.month, picked.day);
       });
-      ref.invalidate(validationHistoryProvider);
+      
+      print('📅 Date sélectionnée: ${_selectedDate.toIso8601String().substring(0, 10)}');
+      
+      // Invalider tous les providers liés à cette date
+      _refreshData();
     }
   }
 
   Future<void> _refreshData() async {
-    ref.invalidate(validationHistoryProvider);
+    print('🔄 Refresh data pour date: ${_selectedDate.toIso8601String().substring(0, 10)}');
+    ref.invalidate(validationHistoryProvider(_selectedDate));
+    ref.invalidate(validationCountProvider(_selectedDate));
+    ref.invalidate(validationStatsProvider(_selectedDate));
   }
 
   @override
   Widget build(BuildContext context) {
-    final validationsAsync = ref.watch(validationHistoryProvider);
-    final validationCount = ref.watch(validationCountProvider);
-    final validationStats = ref.watch(validationStatsProvider);
+    final validationsAsync = ref.watch(validationHistoryProvider(_selectedDate));
+    final validationCount = ref.watch(validationCountProvider(_selectedDate));
+    final validationStats = ref.watch(validationStatsProvider(_selectedDate));
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -94,9 +109,7 @@ class _DriverHistoryPageState extends ConsumerState<DriverHistoryPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            _selectedDate != null
-                                ? _formatDate(_selectedDate!)
-                                : 'Aujourd\'hui',
+                            _formatDate(_selectedDate),
                             style: Theme.of(context).textTheme.titleMedium!.copyWith(
                               color: Theme.of(context).colorScheme.primary,
                               fontWeight: FontWeight.bold,
@@ -120,6 +133,18 @@ class _DriverHistoryPageState extends ConsumerState<DriverHistoryPage> {
                             ),
                             onPressed: _selectDate,
                             tooltip: 'Choisir une date',
+                          ),
+                          // BOUTON DE DEBUG TEMPORAIRE
+                          IconButton(
+                            icon: Icon(
+                              Icons.bug_report,
+                              color: Colors.orange,
+                            ),
+                            onPressed: () async {
+                              print('🔧 Test debug appelé depuis UI');
+                              await ValidationService.debugDateCall('2025-07-20');
+                            },
+                            tooltip: 'Test debug API',
                           ),
                           const SizedBox(width: 8),
                           Container(
@@ -309,7 +334,7 @@ class _DriverHistoryPageState extends ConsumerState<DriverHistoryPage> {
                               ),
                               const SizedBox(height: 16),
                               Text(
-                                _selectedDate != null && !_isSameDay(_selectedDate!, DateTime.now())
+                                !_isSameDay(_selectedDate, DateTime.now())
                                     ? 'Aucune validation ce jour-là'
                                     : 'Aucune validation aujourd\'hui',
                                 style: Theme.of(context).textTheme.titleMedium!.copyWith(
@@ -439,6 +464,19 @@ class _DriverHistoryPageState extends ConsumerState<DriverHistoryPage> {
   }
 
   String _formatDate(DateTime date) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final dateOnly = DateTime(date.year, date.month, date.day);
+    
+    if (dateOnly == today) {
+      return 'Aujourd\'hui';
+    }
+    
+    final yesterday = today.subtract(const Duration(days: 1));
+    if (dateOnly == yesterday) {
+      return 'Hier';
+    }
+    
     final months = [
       '', 'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
       'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'

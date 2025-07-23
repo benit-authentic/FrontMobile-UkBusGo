@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/theme_provider.dart';
 import '../providers/user_session_provider.dart';
-import '../providers/driver_providers.dart';
 import '../widgets/logout_button.dart';
 import '../widgets/theme_toggle_button.dart';
 import '../utils/app_router.dart';
@@ -17,25 +16,35 @@ class DriverMainPage extends ConsumerStatefulWidget {
 
   @override
   ConsumerState<DriverMainPage> createState() => _DriverMainPageState();
+
+  // Méthode statique pour changer d'onglet depuis l'extérieur
+  static bool switchToTabFromContext(BuildContext context, int tabIndex) {
+    final state = context.findAncestorStateOfType<_DriverMainPageState>();
+    if (state != null) {
+      state.switchToTab(tabIndex);
+      return true; // Succès
+    }
+    return false; // Pas trouvé
+  }
 }
 
 class _DriverMainPageState extends ConsumerState<DriverMainPage> {
 
+  late int _currentIndex;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
   void initState() {
     super.initState();
-    // Initialiser le provider avec l'index initial
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(driverNavigationIndexProvider.notifier).state = widget.initialIndex;
-    });
+    _currentIndex = widget.initialIndex;
   }
 
-  // Méthode publique pour changer l'index depuis d'autres widgets
-  void changeIndex(int newIndex) {
-    if (mounted) {
-      ref.read(driverNavigationIndexProvider.notifier).state = newIndex;
+  // Méthode publique pour changer d'onglet depuis l'extérieur
+  void switchToTab(int index) {
+    if (mounted && index >= 0 && index < _pages.length) {
+      setState(() {
+        _currentIndex = index;
+      });
     }
   }
 
@@ -49,7 +58,6 @@ class _DriverMainPageState extends ConsumerState<DriverMainPage> {
   Widget build(BuildContext context) {
     final currentUserAsync = ref.watch(currentUserProvider);
     final themeMode = ref.watch(themeProvider);
-    final currentIndex = ref.watch(driverNavigationIndexProvider);
     
     return currentUserAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -70,7 +78,7 @@ class _DriverMainPageState extends ConsumerState<DriverMainPage> {
             elevation: 0,
             automaticallyImplyLeading: false,
             title: Text(
-              _getTitle(currentIndex),
+              _getTitle(),
               style: Theme.of(context).textTheme.titleMedium!.copyWith(
                 color: Theme.of(context).colorScheme.primary,
                 fontWeight: FontWeight.bold,
@@ -86,7 +94,7 @@ class _DriverMainPageState extends ConsumerState<DriverMainPage> {
             ],
           ),
           body: IndexedStack(
-            index: currentIndex,
+            index: _currentIndex,
             children: _pages,
           ),
           bottomNavigationBar: Container(
@@ -106,9 +114,11 @@ class _DriverMainPageState extends ConsumerState<DriverMainPage> {
               ],
             ),
             child: BottomNavigationBar(
-              currentIndex: currentIndex,
+              currentIndex: _currentIndex,
               onTap: (index) {
-                ref.read(driverNavigationIndexProvider.notifier).state = index;
+                setState(() {
+                  _currentIndex = index;
+                });
               },
               type: BottomNavigationBarType.fixed,
               backgroundColor: Theme.of(context).colorScheme.surface,
@@ -126,7 +136,7 @@ class _DriverMainPageState extends ConsumerState<DriverMainPage> {
                   icon: Container(
                     padding: const EdgeInsets.all(4),
                     child: Icon(
-                      currentIndex == 0 ? Icons.dashboard : Icons.dashboard_outlined,
+                      _currentIndex == 0 ? Icons.dashboard : Icons.dashboard_outlined,
                       size: 24,
                     ),
                   ),
@@ -135,14 +145,14 @@ class _DriverMainPageState extends ConsumerState<DriverMainPage> {
                 BottomNavigationBarItem(
                   icon: Container(
                     padding: const EdgeInsets.all(4),
-                    decoration: currentIndex == 1
+                    decoration: _currentIndex == 1
                         ? BoxDecoration(
                             color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(12),
                           )
                         : null,
                     child: Icon(
-                      currentIndex == 1 ? Icons.qr_code_scanner : Icons.qr_code_scanner_outlined,
+                      _currentIndex == 1 ? Icons.qr_code_scanner : Icons.qr_code_scanner_outlined,
                       size: 24,
                     ),
                   ),
@@ -152,7 +162,7 @@ class _DriverMainPageState extends ConsumerState<DriverMainPage> {
                   icon: Container(
                     padding: const EdgeInsets.all(4),
                     child: Icon(
-                      currentIndex == 2 ? Icons.history : Icons.history_outlined,
+                      _currentIndex == 2 ? Icons.history : Icons.history_outlined,
                       size: 24,
                     ),
                   ),
@@ -166,8 +176,8 @@ class _DriverMainPageState extends ConsumerState<DriverMainPage> {
     );
   }
 
-  String _getTitle(int currentIndex) {
-    switch (currentIndex) {
+  String _getTitle() {
+    switch (_currentIndex) {
       case 0:
         return 'Tableau de bord';
       case 1:

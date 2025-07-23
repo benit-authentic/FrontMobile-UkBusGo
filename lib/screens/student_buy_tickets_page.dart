@@ -49,6 +49,13 @@ class _StudentBuyTicketsPageState extends ConsumerState<StudentBuyTicketsPage> {
   Future<void> _handlePurchase(User user) async {
     if (!_formKey.currentState!.validate()) return;
 
+    // Fenêtre de confirmation avant paiement
+    final confirmed = await _showConfirmationDialog();
+    if (!confirmed) return;
+
+    // Fermer le clavier immédiatement après la confirmation
+    FocusScope.of(context).unfocus();
+
     setState(() {
       _isLoading = true;
     });
@@ -64,6 +71,12 @@ class _StudentBuyTicketsPageState extends ConsumerState<StudentBuyTicketsPage> {
       ref.invalidate(userTicketsProvider);
 
       if (result != null) {
+        // Réinitialiser le formulaire après un achat réussi
+        _resetForm();
+        
+        // Forcer la mise à jour de l'UI
+        await Future.delayed(const Duration(milliseconds: 100));
+        
         // Après achat, on veut afficher un résumé (tickets et solde)
         ref.invalidate(userTicketsProvider);
         final tickets = await ref.read(userTicketsProvider.future);
@@ -121,6 +134,16 @@ class _StudentBuyTicketsPageState extends ConsumerState<StudentBuyTicketsPage> {
               TextButton(
                 onPressed: () {
                   Navigator.pop(context); // Close dialog
+                  // Retirer le focus et fermer le clavier
+                  FocusScope.of(context).unfocus();
+                  // Double vérification de la réinitialisation après fermeture du dialog
+                  Future.delayed(const Duration(milliseconds: 200), () {
+                    if (mounted) {
+                      _resetForm();
+                      // S'assurer que le clavier est vraiment fermé
+                      FocusScope.of(context).unfocus();
+                    }
+                  });
                 },
                 child: Text(
                   'OK',
@@ -144,6 +167,113 @@ class _StudentBuyTicketsPageState extends ConsumerState<StudentBuyTicketsPage> {
           _isLoading = false;
         });
       }
+    }
+  }
+
+  Future<bool> _showConfirmationDialog() async {
+    final double total = _quantity * TransactionService.ticketPrice;
+    
+    return await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        icon: Icon(
+          Icons.help_outline,
+          color: Theme.of(context).colorScheme.primary,
+          size: 48,
+        ),
+        title: Text(
+          'Confirmation de paiement',
+          style: Theme.of(context).textTheme.titleMedium!.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Voulez-vous vraiment payer $_quantity ticket${_quantity > 1 ? 's' : ''} ?',
+              style: Theme.of(context).textTheme.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Montant total :',
+                    style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    '${total.toStringAsFixed(0)} F CFA',
+                    style: Theme.of(context).textTheme.titleMedium!.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(
+              'Annuler',
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.outline,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              foregroundColor: Theme.of(context).colorScheme.onPrimary,
+            ),
+            child: Text(
+              'Confirmer',
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ) ?? false;
+  }
+
+  void _resetForm() {
+    if (mounted) {
+      // Retirer le focus du champ actuel pour fermer le clavier
+      FocusScope.of(context).unfocus();
+      
+      setState(() {
+        _quantityController.text = '1';
+        _quantity = 1;
+      });
+      
+      // Force la reconstruction du widget pour s'assurer que les changements sont visibles
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          // S'assurer une dernière fois que le focus est retiré
+          FocusScope.of(context).unfocus();
+          setState(() {});
+        }
+      });
     }
   }
 

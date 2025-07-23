@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import '../providers/driver_providers.dart';
 import '../providers/user_session_provider.dart';
 import '../services/validation_service.dart';
+import 'driver_main_page.dart';
 import 'welcome_page.dart';
 
 class DriverDashboard extends ConsumerStatefulWidget {
@@ -55,8 +55,12 @@ class _DriverDashboardState extends ConsumerState<DriverDashboard> {
     }
 
     final driverAsync = ref.watch(currentUserProvider);
-    final validationsAsync = ref.watch(todayValidationsProvider);
-    final validationCount = ref.watch(validationCountProvider);
+    final todayValidationsAsync = ref.watch(todayValidationsProvider);
+    final validationCount = todayValidationsAsync.when(
+      data: (validations) => validations.length,
+      loading: () => 0,
+      error: (_, __) => 0,
+    );
 
     return driverAsync.when(
       loading: () => const Scaffold(
@@ -120,8 +124,17 @@ class _DriverDashboardState extends ConsumerState<DriverDashboard> {
                     height: 80,
                     child: ElevatedButton(
                       onPressed: () {
-                        // Utiliser le provider pour changer l'index sans navigation
-                        ref.read(driverNavigationIndexProvider.notifier).state = 1;
+                        // Essayer de changer l'onglet si on est dans DriverMainPage
+                        final success = DriverMainPage.switchToTabFromContext(context, 1);
+                        if (!success) {
+                          // Si pas dans DriverMainPage, naviguer vers la page avec l'onglet scan
+                          Navigator.pushReplacement(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const DriverMainPage(initialIndex: 1),
+                            ),
+                          );
+                        }
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Theme.of(context).colorScheme.primary,
@@ -205,161 +218,6 @@ class _DriverDashboardState extends ConsumerState<DriverDashboard> {
                   ),
                   
                   const SizedBox(height: 16),
-                  
-                  // Liste des validations récentes
-                  validationsAsync.when(
-                    loading: () => const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(32.0),
-                        child: CircularProgressIndicator(),
-                      ),
-                    ),
-                    error: (error, stack) => Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(32),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.errorContainer,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(
-                        children: [
-                          Icon(
-                            Icons.error_outline,
-                            size: 48,
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            'Erreur lors du chargement',
-                            style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                              color: Theme.of(context).colorScheme.error,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    data: (validations) => validations.isEmpty
-                        ? Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(32),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.surface,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
-                              ),
-                            ),
-                            child: Column(
-                              children: [
-                                Icon(
-                                  Icons.qr_code_2,
-                                  size: 48,
-                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-                                ),
-                                const SizedBox(height: 16),
-                                Text(
-                                  'Aucune validation aujourd\'hui',
-                                  style: Theme.of(context).textTheme.titleSmall!.copyWith(
-                                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'Scannez un QR code pour commencer',
-                                  style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ],
-                            ),
-                          )
-                        : Column(
-                            children: validations.take(3).map((validation) {
-                              return Container(
-                                width: double.infinity,
-                                margin: const EdgeInsets.only(bottom: 12),
-                                padding: const EdgeInsets.all(16),
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context).colorScheme.surface,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.05),
-                                      blurRadius: 4,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(8),
-                                      decoration: BoxDecoration(
-                                        color: validation.isValid
-                                            ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.1)
-                                            : Theme.of(context).colorScheme.error.withValues(alpha: 0.1),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Icon(
-                                        validation.isValid ? Icons.check_circle : Icons.cancel,
-                                        color: validation.isValid
-                                            ? Theme.of(context).colorScheme.primary
-                                            : Theme.of(context).colorScheme.error,
-                                        size: 20,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            validation.isValid ? 'Validation réussie' : 'Validation échouée',
-                                            style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                                              color: Theme.of(context).colorScheme.onSurface,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            validation.studentName,
-                                            style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    Column(
-                                      crossAxisAlignment: CrossAxisAlignment.end,
-                                      children: [
-                                        Text(
-                                          DateFormat('HH:mm').format(validation.date),
-                                          style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                        if (validation.isValid)
-                                          Text(
-                                            '${validation.amount.toStringAsFixed(0)} F',
-                                            style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                                              color: Theme.of(context).colorScheme.primary,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }).toList(),
-                          ),
-                  ),
                   
                   const SizedBox(height: 24),
                   

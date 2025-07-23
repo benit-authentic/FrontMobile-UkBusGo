@@ -9,47 +9,90 @@ class DriverScanPage extends StatefulWidget {
   State<DriverScanPage> createState() => _DriverScanPageState();
 }
 
-class _DriverScanPageState extends State<DriverScanPage> {
-  final _qrController = TextEditingController();
+
+class _DriverScanPageState extends State<DriverScanPage> with WidgetsBindingObserver {
   MobileScannerController? scannerController;
   bool _isProcessing = false;
   String? _scanResult;
   ScanResultStatus? _resultStatus;
-  bool _useCamera = true;
+  bool _cameraInitializationFailed = false;
+  int _initializationRetries = 0;
+  static const int _maxRetries = 3;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     ValidationService.init();
-    if (_useCamera) {
-      scannerController = MobileScannerController();
-    }
+    _initializeCamera();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     scannerController?.dispose();
-    _qrController.dispose();
     super.dispose();
+  }
+
+  Future<void> _initializeCamera() async {
+    if (_initializationRetries >= _maxRetries) {
+      if (mounted) {
+        setState(() {
+          _cameraInitializationFailed = true;
+        });
+      }
+      return;
+    }
+
+    try {
+      _initializationRetries++;
+      scannerController = MobileScannerController(
+        detectionSpeed: DetectionSpeed.noDuplicates,
+        facing: CameraFacing.back,
+        torchEnabled: false,
+      );
+      await scannerController!.start();
+      
+      // Mettre à jour l'UI une fois la caméra initialisée
+      if (mounted) {
+        setState(() {
+          _cameraInitializationFailed = false;
+          _initializationRetries = 0;
+        });
+      }
+    } catch (e) {
+      print('Erreur initialisation caméra (tentative $_initializationRetries/$_maxRetries): $e');
+      // Réessayer après un délai
+      await Future.delayed(const Duration(milliseconds: 1000));
+      if (mounted) {
+        _initializeCamera();
+      }
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (scannerController == null) return;
+    if (state == AppLifecycleState.inactive || state == AppLifecycleState.paused) {
+      scannerController!.stop();
+    } else if (state == AppLifecycleState.resumed) {
+      scannerController!.start();
+    }
   }
 
   Future<void> _processQRCode(String qrCode) async {
     if (_isProcessing) return;
-    
     setState(() {
       _isProcessing = true;
       _scanResult = null;
       _resultStatus = null;
     });
-
     try {
-      // Pause the camera if using camera mode
-      if (_useCamera && scannerController != null) {
+      // Pause the camera during processing
+      if (scannerController != null) {
         await scannerController!.stop();
       }
-      
       final result = await ValidationService.validateTicket(qrCode);
-      
       setState(() {
         _scanResult = result['message'];
         if (result['success'] == true && result['isValid'] == true) {
@@ -62,7 +105,6 @@ class _DriverScanPageState extends State<DriverScanPage> {
           _resultStatus = ScanResultStatus.invalid;
         }
       });
-
       // Show snackbar for result
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -75,12 +117,16 @@ class _DriverScanPageState extends State<DriverScanPage> {
           ),
         );
       }
-
       // Auto return on success after 2 seconds
       if (result['success'] == true) {
         await Future.delayed(const Duration(seconds: 2));
         if (mounted) {
           Navigator.pop(context, true);
+        }
+      } else {
+        // Redémarrer la caméra après un échec
+        if (scannerController != null) {
+          await scannerController!.start();
         }
       }
     } catch (e) {
@@ -88,6 +134,9 @@ class _DriverScanPageState extends State<DriverScanPage> {
         _scanResult = 'Erreur de scan: $e';
         _resultStatus = ScanResultStatus.error;
       });
+      if (scannerController != null) {
+        await scannerController!.start();
+      }
     } finally {
       setState(() {
         _isProcessing = false;
@@ -100,14 +149,11 @@ class _DriverScanPageState extends State<DriverScanPage> {
       _scanResult = null;
       _resultStatus = null;
     });
-    if (_useCamera && scannerController != null) {
+    if (scannerController == null) {
+      await _initializeCamera();
+    } else {
       await scannerController!.start();
     }
-  }
-
-  Future<void> _validateManualInput() async {
-    if (_qrController.text.trim().isEmpty) return;
-    await _processQRCode(_qrController.text.trim());
   }
 
   @override
@@ -116,7 +162,7 @@ class _DriverScanPageState extends State<DriverScanPage> {
       backgroundColor: Theme.of(context).colorScheme.surface,
       body: Column(
         children: [
-          // Instructions avec bouton de basculement
+          // Instructions
           Container(
             width: double.infinity,
             margin: const EdgeInsets.all(16),
@@ -135,40 +181,17 @@ class _DriverScanPageState extends State<DriverScanPage> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    _useCamera 
-                        ? 'Placez le QR code de l\'étudiant au centre du cadre'
-                        : 'Collez le contenu du QR code dans le champ ci-dessous',
+                    'Placez le QR code de l\'étudiant au centre du cadre',
                     style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                       color: Theme.of(context).colorScheme.primary,
                     ),
                   ),
                 ),
-                IconButton(
-                  icon: Icon(
-                    _useCamera ? Icons.keyboard : Icons.camera_alt,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                  onPressed: () {
-                    setState(() {
-                      _useCamera = !_useCamera;
-                      _scanResult = null;
-                      _resultStatus = null;
-                    });
-                    // Reinitialize scanner controller when switching to camera mode
-                    if (_useCamera && scannerController == null) {
-                      scannerController = MobileScannerController();
-                    } else if (!_useCamera) {
-                      scannerController?.dispose();
-                      scannerController = null;
-                    }
-                  },
-                  tooltip: _useCamera ? 'Saisie manuelle' : 'Utiliser la caméra',
-                ),
               ],
             ),
           ),
           
-          // QR Scanner or Manual Input
+          // QR Scanner
           Expanded(
             flex: 4,
             child: Container(
@@ -180,10 +203,10 @@ class _DriverScanPageState extends State<DriverScanPage> {
                   width: 2,
                 ),
               ),
-              child: _useCamera 
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: MobileScanner(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: scannerController != null && !_cameraInitializationFailed
+                    ? MobileScanner(
                         controller: scannerController,
                         onDetect: (BarcodeCapture capture) {
                           if (_isProcessing) return;
@@ -192,66 +215,66 @@ class _DriverScanPageState extends State<DriverScanPage> {
                             _processQRCode(code);
                           }
                         },
-                      ),
-                    )
-                  : Padding(
-                      padding: const EdgeInsets.all(24.0),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.qr_code_2,
-                            size: 80,
-                            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.5),
-                          ),
-                          const SizedBox(height: 24),
-                          TextField(
-                            controller: _qrController,
-                            decoration: InputDecoration(
-                              labelText: 'Contenu QR Code',
-                              hintText: '{"id":"...","balance":...,"ts":...}',
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              prefixIcon: const Icon(Icons.qr_code),
-                            ),
-                            maxLines: 4,
-                            enabled: !_isProcessing,
-                          ),
-                          const SizedBox(height: 16),
-                          SizedBox(
-                            width: double.infinity,
-                            height: 48,
-                            child: ElevatedButton(
-                              onPressed: _isProcessing ? null : _validateManualInput,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Theme.of(context).colorScheme.primary,
-                                foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
+                      )
+                    : Container(
+                        color: Colors.black,
+                        child: Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              if (_cameraInitializationFailed) ...[
+                                Icon(
+                                  Icons.camera_alt_outlined,
+                                  color: Colors.white.withValues(alpha: 0.7),
+                                  size: 48,
                                 ),
-                              ),
-                              child: _isProcessing
-                                  ? const SizedBox(
-                                      height: 20,
-                                      width: 20,
-                                      child: CircularProgressIndicator(
-                                        color: Colors.white,
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : const Text(
-                                      'Valider le ticket',
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                            ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'Impossible d\'accéder à la caméra',
+                                  style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Vérifiez les permissions',
+                                  style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                                    color: Colors.white.withValues(alpha: 0.7),
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                ElevatedButton(
+                                  onPressed: () {
+                                    setState(() {
+                                      _cameraInitializationFailed = false;
+                                      _initializationRetries = 0;
+                                    });
+                                    _initializeCamera();
+                                  },
+                                  child: const Text('Réessayer'),
+                                ),
+                              ] else ...[
+                                const CircularProgressIndicator(color: Colors.white),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'Initialisation de la caméra...',
+                                  style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Tentative $_initializationRetries/$_maxRetries',
+                                  style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                                    color: Colors.white.withValues(alpha: 0.7),
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
-                        ],
+                        ),
                       ),
-                    ),
+              ),
             ),
           ),
           
@@ -266,7 +289,7 @@ class _DriverScanPageState extends State<DriverScanPage> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                  if (_isProcessing && _useCamera)
+                  if (_isProcessing)
                     Column(
                       children: [
                         CircularProgressIndicator(
@@ -343,7 +366,7 @@ class _DriverScanPageState extends State<DriverScanPage> {
                                 ),
                               ),
                               child: Text(
-                                _useCamera ? 'Scanner à nouveau' : 'Réessayer',
+                                'Scanner à nouveau',
                                 style: Theme.of(context).textTheme.labelLarge!.copyWith(
                                   color: Theme.of(context).colorScheme.onPrimary,
                                   fontWeight: FontWeight.w600,
@@ -364,9 +387,7 @@ class _DriverScanPageState extends State<DriverScanPage> {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          _useCamera 
-                              ? 'Scannez le QR code d\'un étudiant'
-                              : 'Saisissez le contenu du QR code',
+                          'Scannez le QR code d\'un étudiant',
                           style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                           ),

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../models/user.dart';
 import '../services/user_service.dart';
 import '../utils/validators.dart';
@@ -23,12 +22,14 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   final _formKey = GlobalKey<FormState>();
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
   final _firstNameController = TextEditingController();
   final _lastNameController = TextEditingController();
 
   bool _isLogin = true;
   bool _isLoading = false;
   bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
   String? _errorMessage;
   String? _completePhoneNumber; // Stocker le numéro complet
 
@@ -45,9 +46,48 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   void dispose() {
     _phoneController.dispose();
     _passwordController.dispose();
+    _confirmPasswordController.dispose();
     _firstNameController.dispose();
     _lastNameController.dispose();
     super.dispose();
+  }
+
+  // Évaluer la sécurité du mot de passe
+  String _getPasswordStrength(String password) {
+    if (password.isEmpty) return '';
+    
+    int score = 0;
+    
+    // Longueur
+    if (password.length >= 8) score++;
+    if (password.length >= 12) score++;
+    
+    // Minuscules et majuscules
+    if (password.contains(RegExp(r'[a-z]'))) score++;
+    if (password.contains(RegExp(r'[A-Z]'))) score++;
+    
+    // Chiffres
+    if (password.contains(RegExp(r'[0-9]'))) score++;
+    
+    // Caractères spéciaux
+    if (password.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'))) score++;
+    
+    if (score <= 2) return 'Faible';
+    if (score <= 4) return 'Moyen';
+    return 'Fort';
+  }
+
+  Color _getPasswordStrengthColor(String strength) {
+    switch (strength) {
+      case 'Faible':
+        return Colors.red;
+      case 'Moyen':
+        return Colors.orange;
+      case 'Fort':
+        return Colors.green;
+      default:
+        return Colors.grey;
+    }
   }
 
   Future<void> _testConnection() async {
@@ -259,30 +299,14 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                         const SizedBox(height: 16), // Espace en haut pour éviter que les champs soient cachés
                         if (!_isLogin && widget.userType == 'student') ...[
                           TextFormField(
-                            controller: _firstNameController,
-                            inputFormatters: [NameInputFormatter()],
-                            decoration: InputDecoration(
-                              labelText: 'Prénom',
-                              hintText: 'Ex: Jean-Paul',
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(
-                                  color: Theme.of(context).colorScheme.primary,
-                                ),
-                              ),
-                            ),
-                            validator: (value) => Validators.validateName(value, 'prénom'),
-                          ),
-                          const SizedBox(height: 16),
-                          TextFormField(
                             controller: _lastNameController,
                             inputFormatters: [NameInputFormatter()],
                             decoration: InputDecoration(
                               labelText: 'Nom',
                               hintText: 'Ex: Dupont',
+                              hintStyle: TextStyle(
+                                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                              ),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
@@ -294,6 +318,28 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                               ),
                             ),
                             validator: (value) => Validators.validateName(value, 'nom'),
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _firstNameController,
+                            inputFormatters: [NameInputFormatter()],
+                            decoration: InputDecoration(
+                              labelText: 'Prénom',
+                              hintText: 'Ex: Jean-Paul',
+                              hintStyle: TextStyle(
+                                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                              ),
+                            ),
+                            validator: (value) => Validators.validateName(value, 'prénom'),
                           ),
                           const SizedBox(height: 16),
                         ],
@@ -316,35 +362,119 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                           },
                         ),
                         const SizedBox(height: 16),
-                        TextFormField(
-                          controller: _passwordController,
-                          obscureText: _obscurePassword,
-                          decoration: InputDecoration(
-                            labelText: 'Mot de passe',
-                            hintText: _isLogin ? null : 'Minimum 6 caractères',
-                            suffixIcon: IconButton(
-                              icon: Icon(
-                                _obscurePassword ? Icons.visibility : Icons.visibility_off,
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                              onPressed: () {
-                                setState(() {
-                                  _obscurePassword = !_obscurePassword;
-                                });
+                        // Champ mot de passe avec indicateur de sécurité
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            TextFormField(
+                              controller: _passwordController,
+                              obscureText: _obscurePassword,
+                              onChanged: (value) {
+                                if (!_isLogin) {
+                                  setState(() {}); // Pour mettre à jour l'indicateur de sécurité
+                                }
                               },
+                              decoration: InputDecoration(
+                                labelText: 'Mot de passe',
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _obscurePassword ? Icons.visibility : Icons.visibility_off,
+                                    color: Theme.of(context).colorScheme.primary,
+                                  ),
+                                  onPressed: () {
+                                    setState(() {
+                                      _obscurePassword = !_obscurePassword;
+                                    });
+                                  },
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: BorderSide(
+                                    color: Theme.of(context).colorScheme.primary,
+                                  ),
+                                ),
+                              ),
+                              validator: (value) => Validators.validatePassword(value, isLogin: _isLogin),
                             ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(
-                                color: Theme.of(context).colorScheme.primary,
+                            // Indicateur de sécurité du mot de passe (seulement lors de l'inscription)
+                            if (!_isLogin && _passwordController.text.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  Text(
+                                    'Sécurité: ',
+                                    style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: _getPasswordStrengthColor(_getPasswordStrength(_passwordController.text)).withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: _getPasswordStrengthColor(_getPasswordStrength(_passwordController.text)).withValues(alpha: 0.3),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      _getPasswordStrength(_passwordController.text),
+                                      style: Theme.of(context).textTheme.bodySmall!.copyWith(
+                                        color: _getPasswordStrengthColor(_getPasswordStrength(_passwordController.text)),
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ],
+                        ),
+                        // Champ confirmation mot de passe (seulement lors de l'inscription)
+                        if (!_isLogin && widget.userType == 'student') ...[
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _confirmPasswordController,
+                            obscureText: _obscureConfirmPassword,
+                            decoration: InputDecoration(
+                              labelText: 'Confirmer le mot de passe',
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  _obscureConfirmPassword ? Icons.visibility : Icons.visibility_off,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                                onPressed: () {
+                                  setState(() {
+                                    _obscureConfirmPassword = !_obscureConfirmPassword;
+                                  });
+                                },
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
                               ),
                             ),
+                            validator: (value) {
+                              if (!_isLogin) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Veuillez confirmer votre mot de passe';
+                                }
+                                if (value != _passwordController.text) {
+                                  return 'Les mots de passe ne correspondent pas';
+                                }
+                              }
+                              return null;
+                            },
                           ),
-                          validator: (value) => Validators.validatePassword(value, isLogin: _isLogin),
-                        ),
+                        ],
                         const SizedBox(height: 32),
                         SizedBox(
                           width: double.infinity,
@@ -395,6 +525,10 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                               setState(() {
                                 _isLogin = !_isLogin;
                                 _errorMessage = null;
+                                // Vider les champs lors du basculement
+                                _firstNameController.clear();
+                                _lastNameController.clear();
+                                _confirmPasswordController.clear();
                               });
                             },
                             child: RichText(

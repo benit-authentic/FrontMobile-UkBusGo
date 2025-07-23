@@ -37,7 +37,6 @@ class _TogoPhoneFieldState extends State<TogoPhoneField> {
       readOnly: false, // Le champ reste éditable pour le numéro
       decoration: InputDecoration(
         labelText: 'Numéro de téléphone',
-        hintText: '90123456',
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
         ),
