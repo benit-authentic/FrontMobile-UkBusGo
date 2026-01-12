@@ -11,7 +11,7 @@ class ApiConfig {
   static const String _productionBaseUrl = 'https://web-production-554b.up.railway.app/api';
   
   // Configuration actuelle - CHANGÉ POUR PRODUCTION RAILWAY
-  static const String baseUrl = _productionBaseUrl;
+  static const String baseUrl = _emulatorBaseUrl;
   
   // Headers par défaut
   static const Map<String, String> defaultHeaders = {
