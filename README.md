@@ -9,6 +9,10 @@ Application mobile de transport universitaire digitalisé pour l'Université de 
 
 **🚀 Backend déployé sur Railway :** [`web-production-554b.up.railway.app`](https://web-production-554b.up.railway.app/api/docs)
 
+## 🎥 Démo
+
+📹 **Voir l'application en action :** [Démo UK Bus GO sur YouTube](https://youtube.com/shorts/kr-WAdwqtSM?feature=share)
+
 ## 📱 Fonctionnalités
 
 ### Pour les Étudiants 🎓
