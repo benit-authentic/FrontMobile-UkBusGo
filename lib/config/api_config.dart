@@ -1,17 +1,10 @@
 class ApiConfig {
-  // Pour émulateur Android (développement local)
-  // ignore: unused_field
-  static const String _emulatorBaseUrl = 'http://10.0.2.2:5000/api';
-  
-  // Pour device physique ou iOS simulator (développement local)
-  // ignore: unused_field
-  static const String _deviceBaseUrl = 'http://192.168.1.100:5000/api';
-  
-  // Pour production Railway ✅
-  static const String _productionBaseUrl = 'https://web-production-554b.up.railway.app/api';
-  
-  // Configuration actuelle - CHANGÉ POUR PRODUCTION RAILWAY
-  static const String baseUrl = _emulatorBaseUrl;
+  static const String _defaultBaseUrl = 'http://10.0.2.2:5001/api';
+
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: _defaultBaseUrl,
+  );
   
   // Headers par défaut
   static const Map<String, String> defaultHeaders = {
@@ -24,8 +17,6 @@ class ApiConfig {
   
   // Méthode pour obtenir l'URL selon l'environnement
   static String getBaseUrl() {
-    // En production, utilise Railway
-    // En développement, décommentez les autres URLs
     return baseUrl;
   }
   

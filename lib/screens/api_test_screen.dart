@@ -18,7 +18,7 @@ class _ApiTestScreenState extends State<ApiTestScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Test API Railway'),
+        title: const Text('Test de connexion API'),
         backgroundColor: Colors.blue,
       ),
       body: Padding(
@@ -57,7 +57,7 @@ class _ApiTestScreenState extends State<ApiTestScreen> {
               child: _isLoading
                   ? const CircularProgressIndicator(color: Colors.white)
                   : const Text(
-                      'Tester la connexion Railway',
+                      "Tester la connexion à l'API",
                       style: TextStyle(color: Colors.white),
                     ),
             ),

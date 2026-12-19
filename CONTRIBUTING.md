@@ -1,19 +1,18 @@
-# 🤝 Guide de Contribution - UK Bus GO
+#  Guide de Contribution - UK Bus GO
 
 Merci de votre intérêt pour contribuer à UK Bus GO ! Ce guide vous aidera à participer efficacement au développement du projet.
 
-## 📋 Code de Conduite
+##  Code de Conduite
 
 En participant à ce projet, vous acceptez de respecter notre code de conduite. Soyez respectueux, inclusif et constructif dans toutes vos interactions.
 
-## 🚀 Comment Contribuer
+##  Comment Contribuer
 
 ### 1. Fork et Clone
 ```bash
-# Fork le repository sur GitHub
-# Puis clonez votre fork
-git clone https://github.com/[votre-username]/frontbus.git
-cd frontbus
+# Clonez le dépôt public (forkez-le d'abord si vous prévoyez de contribuer)
+git clone https://github.com/benit-authentic/FrontMobile-UkBus.git
+cd FrontMobile-UkBus
 ```
 
 ### 2. Configuration de l'environnement
@@ -30,7 +29,7 @@ git checkout -b feature/nom-de-votre-fonctionnalite
 git checkout -b fix/description-du-bug
 ```
 
-## 📝 Standards de Code
+##  Standards de Code
 
 ### Conventions de Nommage
 - **Fichiers** : `snake_case.dart`
@@ -59,18 +58,18 @@ class ExempleWidget extends ConsumerStatefulWidget {
 ### Commentaires et Documentation
 ```dart
 /// Authentifie un utilisateur et retourne les informations de session
-/// 
+///
 /// [phone] Numéro de téléphone de l'utilisateur
 /// [password] Mot de passe en texte brut
 /// [userType] Type d'utilisateur ('student' ou 'driver')
-/// 
+///
 /// Returns [User] si l'authentification réussit, null sinon
 static Future<User?> login(String phone, String password, String userType) async {
   // Implémentation...
 }
 ```
 
-## 🧪 Tests
+##  Tests
 
 ### Tests Obligatoires
 - Tests unitaires pour toute nouvelle logique métier
@@ -96,10 +95,10 @@ void main() {
       // Arrange
       const phone = '12345678';
       const password = 'password123';
-      
+
       // Act
       final result = await UserService.login(phone, password, 'student');
-      
+
       // Assert
       expect(result, isNotNull);
       expect(result?.type, UserType.student);
@@ -108,7 +107,7 @@ void main() {
 }
 ```
 
-## 🎨 Guidelines UI/UX
+##  Guidelines UI/UX
 
 ### Thèmes et Couleurs
 - Utiliser `Theme.of(context)` pour accéder aux couleurs
@@ -120,9 +119,9 @@ void main() {
 // Utiliser MediaQuery pour les dimensions
 Widget build(BuildContext context) {
   final screenWidth = MediaQuery.of(context).size.width;
-  
-  return screenWidth > 600 
-    ? DesktopLayout() 
+
+  return screenWidth > 600
+    ? DesktopLayout()
     : MobileLayout();
 }
 ```
@@ -132,33 +131,33 @@ Widget build(BuildContext context) {
 - Respecter les contrastes de couleurs
 - Tailles de texte adaptatives
 
-## 📦 Types de Contributions
+##  Types de Contributions
 
-### 🐛 Correction de Bugs
+###  Correction de Bugs
 1. Vérifier qu'une issue existe pour le bug
 2. Reproduire le problème localement
 3. Corriger avec un code propre et testé
 4. Ajouter des tests de régression
 
-### ✨ Nouvelles Fonctionnalités
+###  Nouvelles Fonctionnalités
 1. Créer ou commenter une issue pour discuter
 2. Attendre validation de l'équipe
 3. Implémenter avec tests complets
 4. Mettre à jour la documentation
 
-### 📚 Documentation
+###  Documentation
 - Améliorer les commentaires dans le code
 - Mettre à jour le README.md
 - Ajouter des exemples d'utilisation
 - Corriger les fautes de frappe
 
-### 🔧 Refactoring
+###  Refactoring
 - Améliorer la lisibilité du code
 - Optimiser les performances
 - Respecter l'architecture existante
 - Maintenir la compatibilité
 
-## 🔍 Process de Review
+##  Process de Review
 
 ### Avant de Soumettre
 - [ ] Tests passent (`flutter test`)
@@ -176,24 +175,24 @@ Widget build(BuildContext context) {
 
 ### Template de PR
 ```markdown
-## 📝 Description
+##  Description
 Brève description des changements
 
-## 🔗 Issues Liées
+##  Issues Liées
 Fixes #123
 
-## ✅ Checklist
+##  Checklist
 - [ ] Tests ajoutés/mis à jour
 - [ ] Documentation mise à jour
 - [ ] Code review effectué
 - [ ] Testé sur Android
 - [ ] Testé sur iOS
 
-## 📱 Screenshots
+##  Screenshots
 [Si applicable]
 ```
 
-## 🏷️ Conventions de Commit
+##  Conventions de Commit
 
 Utiliser [Conventional Commits](https://www.conventionalcommits.org/) :
 
@@ -207,44 +206,44 @@ test: ajouter les tests unitaires pour UserService
 chore: mettre à jour les dépendances Flutter
 ```
 
-## 🚫 Ce qu'il ne faut PAS faire
+##  Ce qu'il ne faut PAS faire
 
-- ❌ Pusher directement sur la branche main
-- ❌ Ignorer les tests existants qui échouent
-- ❌ Changer l'architecture sans discussion
-- ❌ Ajouter des dépendances sans justification
-- ❌ Commits avec des messages non descriptifs
-- ❌ Code non formaté ou avec des warnings
+-  Pusher directement sur la branche main
+-  Ignorer les tests existants qui échouent
+-  Changer l'architecture sans discussion
+-  Ajouter des dépendances sans justification
+-  Commits avec des messages non descriptifs
+-  Code non formaté ou avec des warnings
 
-## 🎯 Priorités du Projet
+##  Priorités du Projet
 
-### 🔥 Haute Priorité
+###  Haute Priorité
 - Sécurité et authentification
 - Performance et fluidité
 - Stabilité et fiabilité des transactions
 - Expérience utilisateur
 
-### 📈 Moyenne Priorité
+###  Moyenne Priorité
 - Nouvelles fonctionnalités
 - Optimisations UI/UX
 - Tests et documentation
 - Refactoring
 
-### 💡 Basse Priorité
+###  Basse Priorité
 - Fonctionnalités expérimentales
 - Optimisations prématurées
 - Changements cosmétiques mineurs
 
-## 📞 Questions et Support
+##  Questions et Support
 
 - **Issues GitHub** : Pour bugs et demandes de fonctionnalités
 - **Discussions** : Pour questions générales et idées
 - **Email** : [email-du-projet@example.com]
 
-## 🙏 Remerciements
+##  Remerciements
 
 Merci à tous les contributeurs qui aident à améliorer UK Bus GO ! Votre travail est précieux pour la communauté universitaire de Kara.
 
 ---
 
-Happy coding! 🚌✨
+Happy coding!

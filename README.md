@@ -1,46 +1,45 @@
-# 🚌 UK Bus GO - Application Mobile Flutter
+# UK Bus GO - Application Mobile Flutter
 
 ![Flutter](https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-0175C2?style=for-the-badge&logo=dart&logoColor=white)
-![Railway](https://img.shields.io/badge/Railway-0B0D0E?style=for-the-badge&logo=railway&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)
 
-Application mobile de transport universitaire digitalisé pour l'Université de Kara, développée avec Flutter. Cette application permet aux étudiants d'acheter et gérer leurs tickets de bus, et aux chauffeurs de valider les tickets via scan QR.
+Application Flutter d'un prototype personnel de billetterie de bus universitaire. J'ai imaginé et développé seul ce projet, puis je l'ai présenté à l'Université de Kara. Il n'a pas été adopté, déployé ni utilisé par l'Université, et je n'ai pas reçu de retour officiel à ce jour.
 
-**🚀 Backend déployé sur Railway :** [`web-production-554b.up.railway.app`](https://web-production-554b.up.railway.app/api/docs)
+Le backend est maintenu dans un dépôt séparé. Aucune URL d'API de production n'est actuellement configurée ; l'application utilise une API locale par défaut et accepte une URL personnalisée au lancement.
 
-## 🎥 Démo
+## Démo
 
-📹 **Voir l'application en action :** [Démo UK Bus GO sur YouTube](https://youtube.com/shorts/kr-WAdwqtSM?feature=share)
+**Voir l'application en action :** [Démo UK Bus GO sur YouTube](https://youtube.com/shorts/kr-WAdwqtSM?feature=share)
 
-## 📱 Fonctionnalités
+## Fonctionnalités
 
-### Pour les Étudiants 🎓
-- ✅ **Inscription et connexion sécurisée**
-- ✅ **Achat de tickets de bus**
-- ✅ **Recharge de compte** (FLOOZ/TMONEY)
-- ✅ **Génération de QR codes** pour validation
-- ✅ **Suivi du solde en temps réel**
-- ✅ **Historique des transactions**
-- ✅ **Interface moderne avec navigation par onglets**
+### Pour les Étudiants
+- **Inscription et connexion sécurisée**
+- **Achat de tickets de bus**
+- **Recharge de compte** (FLOOZ/TMONEY)
+- **Génération de QR codes** pour validation
+- **Suivi du solde en temps réel**
+- **Historique des transactions**
+- **Interface moderne avec navigation par onglets**
 
-### Pour les Chauffeurs 🚗
-- ✅ **Connexion sécurisée**
-- ✅ **Scanner QR codes des étudiants**
-- ✅ **Validation des tickets**
-- ✅ **Historique des validations**
-- ✅ **Dashboard de bord avec statistiques**
+### Pour les Chauffeurs
+- **Connexion sécurisée**
+- **Scanner QR codes des étudiants**
+- **Validation des tickets**
+- **Historique des validations**
+- **Dashboard de bord avec statistiques**
 
-### Fonctionnalités Communes 🔧
-- ✅ **Thème sombre/clair**
-- ✅ **Authentification JWT sécurisée**
-- ✅ **Gestion d'état avec Riverpod**
-- ✅ **Interface responsive**
-- ✅ **Configuration centralisée API**
-- ✅ **Connexion temps réel Railway**
-- ✅ **APK prêt pour distribution**
+### Fonctionnalités Communes
+- **Thème sombre/clair**
+- **Authentification JWT sécurisée**
+- **Gestion d'état avec Riverpod**
+- **Interface responsive**
+- **Configuration centralisée API**
+- **Connexion à l'API REST**
+- **APK configurable pour la distribution**
 
-## 🛠️ Stack Technique
+## Stack Technique
 
 - **Framework** : Flutter 3.x
 - **Langage** : Dart
@@ -49,33 +48,30 @@ Application mobile de transport universitaire digitalisé pour l'Université de 
 - **HTTP Client** : Dio avec configuration centralisée
 - **Stockage sécurisé** : flutter_secure_storage
 - **QR Code** : qr_flutter, mobile_scanner
-- **Backend** : Node.js/TypeScript sur Railway
+- **Backend** : API Node.js/TypeScript dans [Back-UkBus](https://github.com/benit-authentic/Back-UkBus)
 - **API** : REST avec JWT Authentication
-- **Architecture** : Clean Architecture avec providers
+- **Architecture** : organisation en écrans, providers, services et widgets
 
-## 📁 Structure du Projet
+## Structure du Projet
 
 ```
 lib/
-├── config/           # Configuration (thèmes, API Railway)
+├── config/           # Configuration (thèmes, API)
 │   └── api_config.dart  # Configuration centralisée API
 ├── models/           # Modèles de données (User, Transaction, etc.)
 ├── providers/        # Providers Riverpod pour gestion d'état
-├── screens/          # Écrans de l'application
-│   ├── student/      # Interface étudiants
-│   ├── driver/       # Interface chauffeurs
-│   └── auth/         # Authentification
+├── screens/          # Écrans étudiants, chauffeurs et authentification
 ├── services/         # Services API (UserService, TransactionService)
 ├── utils/            # Utilitaires et helpers
 ├── widgets/          # Widgets réutilisables
 └── main.dart         # Point d'entrée
 ```
 
-## 🚀 Installation et Configuration
+## Installation et Configuration
 
 ### Prérequis
-- Flutter SDK 3.16.0+
-- Dart SDK 3.0+
+- Flutter SDK 3.29+
+- Dart SDK 3.7.2+
 - Android Studio ou VS Code avec extensions Flutter
 - Émulateur Android/iOS ou device physique
 
@@ -83,8 +79,8 @@ lib/
 
 1. **Cloner le repository**
 ```bash
-git clone https://github.com/benitomalo/UK.git
-cd UK/frontbus
+git clone https://github.com/benit-authentic/FrontMobile-UkBus.git
+cd FrontMobile-UkBus
 ```
 
 2. **Installer les dépendances**
@@ -92,54 +88,31 @@ cd UK/frontbus
 flutter pub get
 ```
 
-3. **Configuration API Railway (Production)**
-L'application est configurée par défaut pour se connecter au backend Railway via `lib/config/api_config.dart` :
-```dart
-class ApiConfig {
-  static const String baseUrl = 'https://web-production-554b.up.railway.app/api';
-}
-```
+3. **Configurer l'API**
+Par défaut, l'application cible le backend local sur l'émulateur Android (`http://10.0.2.2:5001/api`). Pour un simulateur iOS, utilisez `http://localhost:5001/api`. Sur un appareil physique, utilisez l'adresse IP locale de l'ordinateur qui exécute le backend.
 
-4. **Configuration pour développement local (optionnel)**
-Pour utiliser un backend local, modifier `lib/config/api_config.dart` :
-```dart
-// Pour émulateur Android
-static const String baseUrl = 'http://10.0.2.2:5000/api';
-
-// Pour device physique (remplacez par votre IP)
-static const String baseUrl = 'http://192.168.1.100:5000/api';
-```
-
-5. **Lancer l'application**
+4. **Lancer l'application**
 ```bash
-flutter run
+# Android emulator
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:5001/api
+
+# iOS simulator
+flutter run --dart-define=API_BASE_URL=http://localhost:5001/api
 ```
 
-6. **Build APK de production**
+Pour un build destiné à un backend déployé, fournissez son URL HTTPS :
 ```bash
-flutter build apk --release
+flutter build apk --release --dart-define=API_BASE_URL=https://api.example.com/api
 ```
-L'APK sera générée dans `build/app/outputs/flutter-apk/app-release.apk`
+Remplacez `https://api.example.com/api` par l'URL réelle de votre API. Aucun backend de production n'est actuellement fourni.
 
-## 🔧 Configuration Backend
+## Configuration Backend
 
-Cette application consomme l'API REST déployée sur Railway. 
-
-**🚀 Backend Production** : [https://web-production-554b.up.railway.app](https://web-production-554b.up.railway.app)
-
-**Endpoints disponibles :**
-- `POST /api/students/login` - Connexion étudiant
-- `POST /api/drivers/login` - Connexion chauffeur  
-- `GET /api/students/me` - Profil étudiant
-- `GET /api/drivers/me` - Profil chauffeur
-- `POST /api/students/buy-ticket` - Achat de tickets
-- `POST /api/students/recharge` - Recharge de compte
-- `POST /api/validations` - Validation QR codes
-- `GET /api/health` - Health check
+L'API Node.js/TypeScript est dans le dépôt [Back-UkBus](https://github.com/benit-authentic/Back-UkBus). Démarrez-la localement pour utiliser l'application. Avec le port `5001`, la documentation Swagger est disponible sur `http://localhost:5001/api/docs` et le health check sur `http://localhost:5001/health`.
 
 **Configuration centralisée** : Tous les services utilisent `lib/config/api_config.dart` pour une gestion centralisée des endpoints.
 
-## 📱 Écrans Principaux
+## Écrans Principaux
 
 ### Interface Étudiant
 - **MainStudentScreen** : Navigation principale avec 4 onglets
@@ -154,7 +127,7 @@ Cette application consomme l'API REST déployée sur Railway.
 - **DriverScanPage** : Scanner QR codes
 - **DriverHistoryPage** : Historique des validations
 
-## 🔐 Sécurité
+## Sécurité
 
 - **JWT Authentication** avec access et refresh tokens
 - **Stockage sécurisé** des tokens avec flutter_secure_storage
@@ -162,9 +135,9 @@ Cette application consomme l'API REST déployée sur Railway.
 - **Refresh automatique** des tokens expirés
 - **Protection des routes** sensibles
 - **Configuration API centralisée** pour éviter les endpoints hardcodés
-- **Communication HTTPS** avec le backend Railway
+- **Communication HTTPS** lorsque l'API est déployée ; HTTP est utilisé pour le développement local
 
-## 🎨 Thèmes et UI
+## Thèmes et UI
 
 - **Material Design 3** avec thèmes adaptatifs
 - **Mode sombre/clair** avec persistance
@@ -172,7 +145,7 @@ Cette application consomme l'API REST déployée sur Railway.
 - **Animations fluides** et transitions
 - **Icônes cohérentes** et navigation intuitive
 
-## 🧪 Tests
+## Tests
 
 ```bash
 # Tests unitaires
@@ -185,31 +158,30 @@ flutter test integration_test/
 flutter test --coverage
 ```
 
-## 📦 Build et Déploiement
+## Build et Déploiement
 
-### Android APK (Production avec Railway)
+### Android APK
 ```bash
-# S'assurer que ApiConfig pointe vers Railway (par défaut)
-flutter build apk --release
+flutter build apk --release --dart-define=API_BASE_URL=https://api.example.com/api
 ```
-L'APK sera disponible dans `build/app/outputs/flutter-apk/app-release.apk`
+Remplacez l'URL d'exemple par celle du backend déployé. L'APK sera disponible dans `build/app/outputs/flutter-apk/app-release.apk`.
 
 ### Android App Bundle
 ```bash
-flutter build appbundle --release
+flutter build appbundle --release --dart-define=API_BASE_URL=https://api.example.com/api
 ```
 
 ### iOS
 ```bash
-flutter build ios --release
+flutter build ios --release --dart-define=API_BASE_URL=https://api.example.com/api
 ```
 
 ### Configuration d'environnement
-- **Production** : Backend Railway configuré par défaut
-- **Développement** : Modifier `lib/config/api_config.dart` pour backend local
-- **Test** : Utiliser l'endpoint `/api/health` pour vérifier la connectivité
+- **Production** : passer l'URL HTTPS du backend avec `--dart-define=API_BASE_URL=...`
+- **Développement Android** : l'URL par défaut est `http://10.0.2.2:5001/api`
+- **Test** : utiliser l'écran de test API ou le health check du backend (`/health`)
 
-## 🤝 Contribution
+## Contribution
 
 1. Fork le projet
 2. Créer une branche feature (`git checkout -b feature/nouvelle-fonctionnalite`)
@@ -217,40 +189,32 @@ flutter build ios --release
 4. Push vers la branche (`git push origin feature/nouvelle-fonctionnalite`)
 5. Créer une Pull Request
 
-## 📝 Conventions de Code
+## Conventions de Code
 
 - **Nommage** : camelCase pour variables et fonctions
 - **Architecture** : Séparation claire entre UI, logique métier et services
 - **Documentation** : Commentaires JSDoc pour les fonctions importantes
 - **Commits** : Format Conventional Commits (`feat:`, `fix:`, `docs:`, etc.)
 
-## 🐛 Débogage
+## Débogage
 
 ### Logs de débogage
 L'application inclut des logs détaillés pour le débogage :
 ```dart
-debugPrint('🚀 Initialisation de l\'application...');
+debugPrint('Initialisation de l\'application...');
 ```
 
 ### Tests de connectivité
 Utiliser le bouton "Tester la connexion" dans l'interface étudiant pour vérifier la connexion au backend.
 
-## 📄 Licence
+## Licence
 
 Ce projet est sous licence MIT. Voir le fichier [LICENSE](LICENSE) pour plus de détails.
 
-## 👥 Équipe
+## Support
 
-- **Développement** : Bénit EDOUH-SEWA
-- **Institution** : Université de Kara
-- **Année** : 2025
-
-## 📞 Support
-
-Pour toute question ou problème :
-- Créer une issue sur GitHub
-- Email : [votre-email@example.com]
+Pour signaler un problème, ouvrez une [issue GitHub](https://github.com/benit-authentic/FrontMobile-UkBus/issues).
 
 ---
 
-**UK Bus GO** - Transport universitaire digitalisé 🚌✨
+**UK Bus GO** - Transport universitaire digitalisé
